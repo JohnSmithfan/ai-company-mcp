@@ -10,10 +10,12 @@ Enforces the mechanical parts of CONSTITUTION.md:
   - all text files are UTF-8 without BOM and use LF endings
   - no absolute user paths leak into tracked documents
   - issue forms carry the name/description keys GitHub requires
-  - the SDD spec has all mandatory sections
-  - every FR-* requirement is covered by the ATDD acceptance contract
-  - AT-* IDs are unique and each scenario has Given/When/Then
-  - every AT-* has a matching executable test (test/atNNN-*.test.ts)
+  - every spec under specs/*/spec.md has all mandatory sections
+  - every FR-* requirement is covered by the ATDD acceptance contract of its spec
+  - AT-* IDs are unique repo-wide and each scenario row has Given/When/Then
+  - every AT-* not in RED-PENDING has a matching executable test
+    (test/atNNN-*.test.ts); a spec with any scenario past RED-PENDING must
+    also carry its plan.md / tasks.md / convergence-report.md
 
 Stdlib only. No network, no writes, no third-party dependencies.
 """
@@ -55,8 +57,6 @@ REQUIRED_FILES = (
     ".github/workflows/ci.yml",
     ".github/dependabot.yml",
 )
-
-SPEC_PATH = "specs/001-core-mcp-server/spec.md"
 
 MANDATORY_SECTIONS = (
     "## User Scenarios & Testing",
@@ -123,6 +123,7 @@ USER_PATH_RE = re.compile(
 )
 FR_RE = re.compile(r"\*\*(FR-\d{3})\*\*")
 AT_RE = re.compile(r"AT-\d{3}")
+SCENARIO_ROW_RE = re.compile(r"^\|\s*(AT-\d{3})\s*\|")
 
 
 def iter_text_files(root: Path):
@@ -232,57 +233,87 @@ def check(root: Path) -> tuple[list[str], dict[str, int]]:
             if not re.search(rf"^{re.escape(key)}", content, re.MULTILINE):
                 errors.append(f"issue form missing top-level {key} {form.name}")
 
-    spec_file = root / SPEC_PATH
-    if not spec_file.is_file():
-        errors.append(f"spec not found: {SPEC_PATH}")
+    # Spec contract checks: every specs/*/spec.md is validated independently
+    # (mandatory sections, FR -> AT coverage, GWT rows, per-contract AT
+    # uniqueness). AT/FR IDs are unique repo-wide; the executable-test mapping
+    # is phase-aware: scenarios still in RED-PENDING have no test file yet,
+    # scenarios marked RED/GREEN must have one (development-method.md section 2).
+    specs_dir = root / "specs"
+    spec_paths = sorted(specs_dir.glob("*/spec.md")) if specs_dir.is_dir() else []
+    if not spec_paths:
+        errors.append("no spec found under specs/*/spec.md")
         return errors, stats
+    stats["specs"] = len(spec_paths)
+    stats["requirements"] = 0
+    stats["scenarios"] = 0
+    stats["clarifications"] = 0
+    scenario_status: dict[str, str] = {}
+    for spec_path in spec_paths:
+        spec_name = spec_path.parent.name
+        spec_text = spec_path.read_text(encoding="utf-8")
+        for heading in MANDATORY_SECTIONS:
+            if heading not in spec_text:
+                errors.append(f"spec {spec_name} missing mandatory section: {heading}")
 
-    spec_text = spec_file.read_text(encoding="utf-8")
-    for heading in MANDATORY_SECTIONS:
-        if heading not in spec_text:
-            errors.append(f"spec missing mandatory section: {heading}")
+        fr_body = section(spec_text, "### Functional Requirements")
+        fr_ids = FR_RE.findall(fr_body)
+        contract = section(spec_text, "## ATDD Acceptance Contract")
+        at_ids = AT_RE.findall(contract)
+        stats["requirements"] += len(set(fr_ids))
+        stats["scenarios"] += len(set(at_ids))
+        stats["clarifications"] += spec_text.count("NEEDS CLARIFICATION")
 
-    fr_body = section(spec_text, "### Functional Requirements")
-    fr_ids = FR_RE.findall(fr_body)
-    contract = section(spec_text, "## ATDD Acceptance Contract")
-    at_ids = AT_RE.findall(contract)
-    stats["requirements"] = len(set(fr_ids))
-    stats["scenarios"] = len(set(at_ids))
-    stats["clarifications"] = spec_text.count("NEEDS CLARIFICATION")
-
-    if not fr_ids:
-        errors.append("spec has no FR-* requirements")
-    if not at_ids:
-        errors.append("spec has no AT-* acceptance scenarios")
-    if len(at_ids) != len(set(at_ids)):
-        errors.append("duplicate AT-* IDs in acceptance contract")
-    for fr_id in sorted(set(fr_ids)):
-        if fr_id not in contract:
-            errors.append(f"orphan requirement (no AT-* coverage): {fr_id}")
-    for line in contract.splitlines():
-        if line.startswith("| AT-"):
+        if not fr_ids:
+            errors.append(f"spec {spec_name} has no FR-* requirements")
+        if not at_ids:
+            errors.append(f"spec {spec_name} has no AT-* acceptance scenarios")
+        if len(at_ids) != len(set(at_ids)):
+            errors.append(f"duplicate AT-* IDs in acceptance contract: {spec_name}")
+        for fr_id in sorted(set(fr_ids)):
+            if fr_id not in contract:
+                errors.append(f"orphan requirement (no AT-* coverage): {spec_name} {fr_id}")
+        for line in contract.splitlines():
+            row = SCENARIO_ROW_RE.match(line)
+            if not row:
+                continue
+            scenario = row.group(1)
+            if scenario in scenario_status:
+                errors.append(f"AT id used by multiple spec contracts: {scenario}")
+            scenario_status[scenario] = "RED-PENDING" if "RED-PENDING" in line else "ACTIVE"
             for keyword in ("Given", "When", "Then"):
                 if keyword not in line:
                     errors.append(f"scenario row missing {keyword}: {line[:60]}")
 
-    # Traceability (development-method.md section 4): once tests exist, every
-    # AT-* must have a matching executable test file named atNNN-*.test.ts.
+        # Convergence completeness: once any scenario of a spec leaves
+        # RED-PENDING, that spec must carry its full SDD artifact set.
+        if any(
+            SCENARIO_ROW_RE.match(line) and "RED-PENDING" not in line
+            for line in contract.splitlines()
+        ):
+            for artifact in ("plan.md", "tasks.md", "convergence-report.md"):
+                if not (spec_path.parent / artifact).is_file():
+                    errors.append(
+                        f"spec {spec_name} is in implementation phase but missing: {artifact}"
+                    )
+
+    # Traceability (development-method.md section 4): every AT-* that has left
+    # RED-PENDING must have a matching executable test file named
+    # atNNN-*.test.ts.
     test_dir = root / "test"
     at_test_re = re.compile(r"^at(\d{3})-.*\.test\.ts$")
     matched: set[str] = set()
-    known_at = set(at_ids)
     if test_dir.is_dir():
         for path in sorted(test_dir.glob("*.test.ts")):
             match = at_test_re.match(path.name)
             if not match:
                 continue
             at_id = f"AT-{match.group(1)}"
-            if at_id not in known_at:
+            if at_id not in scenario_status:
                 errors.append(f"test file names an unknown AT id: {path.name}")
             else:
                 matched.add(at_id)
-    for at_id in sorted(known_at):
-        if at_id not in matched:
+    for at_id in sorted(scenario_status):
+        if scenario_status[at_id] != "RED-PENDING" and at_id not in matched:
             errors.append(f"no executable test found for: {at_id}")
     stats["at_tests"] = len(matched)
 

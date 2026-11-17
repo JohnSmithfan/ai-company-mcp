@@ -6,6 +6,31 @@ All notable changes to this project are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+
+- SDD loop `002-audit-persistence`, Step 1 deliverable (2026-11-18): `specs/
+  002-audit-persistence/spec.md` — a default-off JSONL audit persistence sink
+  (FR-017..FR-022, AT-014..AT-020, all `RED-PENDING`), closing the audit
+  persistence gap deferred by the 001 Clarified Decisions Q3. Scope
+  (JSONL file sink, disabled by default), batch split (five SDD-phase batches
+  with maintainer confirmation between batches), versioning target (CHANGELOG
+  0.1.1, no Release, no npm publish), and the controlled FR-006 sandbox
+  amendment (explicit single-implementation exemption with reverse-verified
+  scan assertions) were decided by the maintainer on 2026-11-18 and recorded
+  in the spec's Clarified Decisions. The spec awaits maintainer review; no
+  implementation code exists.
+- Contract gate `scripts/check_repo.py` now validates every `specs/*/spec.md`
+  instead of only the 001 spec: per-spec mandatory sections and FR→AT
+  coverage, repo-wide AT-id uniqueness, a phase-aware AT→test mapping
+  (scenarios still in `RED-PENDING` need no test file; scenarios past
+  `RED-PENDING` require their `test/atNNN-*.test.ts`), and convergence
+  completeness (a spec with any scenario past `RED-PENDING` must carry its
+  `plan.md`/`tasks.md`/`convergence-report.md`). Reverse-verified by defect
+  injection on a throwaway copy: deleting contract rows fails as orphan-FR,
+  flipping a status to GREEN without tests/artifacts fails on both phase
+  checks, and an injected unknown-AT test file fails as before. Local gate
+  PASS: specs=2, requirements=22, scenarios=20, at_tests=13.
+
 ### Changed
 
 - **BREAKING (identifier-only, no behavior change)**: tool names renamed
