@@ -82,8 +82,15 @@ function emitDiagnostic(traceId: string, reason: unknown): void {
 export function createJsonlFileSink(path: string): AuditSink {
   validateTarget(path);
   // Fail-fast probe: an append-mode open succeeds for an existing or creatable
-  // writable target and fails for unwritable ones.
-  const fd = openSync(path, "a");
+  // writable target and fails for unwritable ones. Every failure mode maps to
+  // the stable COMPANY_006 code (FR-021), never a bare fs error.
+  let fd: number;
+  try {
+    fd = openSync(path, "a");
+  } catch (reason) {
+    const message = reason instanceof Error ? reason.message : String(reason);
+    throw companyError(`audit sink target is not writable: ${path} (${message})`);
+  }
   closeSync(fd);
   return {
     append(record: AuditRecord): void {

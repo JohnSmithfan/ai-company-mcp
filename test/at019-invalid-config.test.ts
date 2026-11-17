@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync } from "node:fs";
+import { chmodSync, closeSync, existsSync, mkdtempSync, openSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -89,6 +89,35 @@ test("AT-019: missing parent directory fails startup", () => {
     AICOMPANY_AUDIT_SINK: "jsonl",
     AICOMPANY_AUDIT_PATH: join(dir, "nope", "audit.jsonl")
   });
+});
+
+test("AT-019: unwritable target fails startup", () => {
+  const dir = mkdtempSync(join(tmpdir(), "at019-readonly-"));
+  const file = join(dir, "audit.jsonl");
+  writeFileSync(file, "", "utf8");
+  chmodSync(file, 0o444);
+  try {
+    // Environments that ignore the read-only attribute (e.g. running as root)
+    // cannot exercise this class; degrade explicitly instead of failing.
+    let writableAnyway = false;
+    try {
+      const fd = openSync(file, "a");
+      closeSync(fd);
+      writableAnyway = true;
+    } catch {
+      // read-only attribute is effective: the class is exercisable
+    }
+    if (writableAnyway) {
+      assert.ok(true, "environment ignores read-only attribute; case skipped");
+      return;
+    }
+    assertStartupFailure("unwritable target", {
+      AICOMPANY_AUDIT_SINK: "jsonl",
+      AICOMPANY_AUDIT_PATH: file
+    });
+  } finally {
+    chmodSync(file, 0o666);
+  }
 });
 
 if (process.platform === "win32") {

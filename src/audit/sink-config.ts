@@ -16,8 +16,17 @@ export function createAuditSinkFromEnv(
   env: NodeJS.ProcessEnv = process.env
 ): AuditSink | undefined {
   const sinkValue = env[AUDIT_SINK_ENV];
-  if (sinkValue === undefined || sinkValue.trim() === "") {
+  // An unset or empty variable means no sink is configured (FR-017); a
+  // whitespace-only value is a configuration mistake and must fail fast
+  // instead of silently degrading to disabled (spec Edge Case).
+  if (sinkValue === undefined || sinkValue === "") {
     return undefined;
+  }
+  if (sinkValue.trim() === "") {
+    throw new CompanyError(
+      "COMPANY_006",
+      `${AUDIT_SINK_ENV} is whitespace-only; set it to "jsonl" or remove it`
+    );
   }
   if (sinkValue !== "jsonl") {
     throw new CompanyError(

@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/JohnSmithfan/ai-company-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/JohnSmithfan/ai-company-mcp/actions/workflows/ci.yml)
 
-> **当前状态：SDD 全流程完成 — `Converged`（第 2 轮，2026-11-17），同日完成增补循环：13 条 `AT-*` 测试全绿（FR-016 握手兼容，兼容 VS Code 等历史代宿主），社区规范清单达成。** 第二个 SDD 循环 `002-audit-persistence` 已于 2026-11-18 启动：Step 1 规格说明书（默认关闭的 JSONL 审计持久化 sink）已确认，Step 3 实施计划已过评审，Step 4 任务分解（T-01..T-08）待复核。运行 `npm install`、`npm test`；详见[收敛报告](specs/001-core-mcp-server/convergence-report.md)。
+> **当前状态：SDD 全流程完成 — `Converged`（第 2 轮，2026-11-17），同日完成增补循环：13 条 `AT-*` 测试全绿（FR-016 握手兼容，兼容 VS Code 等历史代宿主），社区规范清单达成。** 第二个 SDD 循环 `002-audit-persistence` 已于 2026-11-18 启动并完成实现：默认关闭的 JSONL 审计持久化 sink 已落地（spec/plan/tasks 均已评审），20 条 `AT-*` 测试全绿，Step 5 收敛报告（CHANGELOG 0.1.1）待产出。运行 `npm install`、`npm test`；详见[收敛报告](specs/001-core-mcp-server/convergence-report.md)。
 > 修改前请先读 [spec.md](specs/001-core-mcp-server/spec.md)；进行中的 002 循环产物：[spec](specs/002-audit-persistence/spec.md) / [plan](specs/002-audit-persistence/plan.md) / [tasks](specs/002-audit-persistence/tasks.md)。
 > [English README](README.md)
 
@@ -32,9 +32,9 @@
 
 | 变量 | 取值 | 语义 |
 | --- | --- | --- |
-| `AICOMPANY_AUDIT_SINK` | （未设） | 关闭——v0.1 默认（FR-017） |
+| `AICOMPANY_AUDIT_SINK` | 未设或空串 | 关闭——v0.1 默认（FR-017） |
 | | `jsonl` | 启用 JSONL 文件 sink |
-| | 其他任何值 | 启动即失败，返回 `COMPANY_006`（AuditSinkUnavailable） |
+| | 其他任何值（含纯空白） | 启动即失败，返回 `COMPANY_006`（AuditSinkUnavailable） |
 | `AICOMPANY_AUDIT_PATH` | 路径 | sink 为 `jsonl` 时必填；每条记录一行 JSON（追加写） |
 
 非法目标（目录、Windows 保留设备名、父目录缺失、不可写路径）同样启动失败并返回 `COMPANY_006`；缺失的父目录不会被隐式创建。调用期写失败自动降级：工具响应不变，stderr 输出一行含 `trace_id` 的诊断（FR-020）。落盘内容永不含原始输入——只有掩码后的输入摘要（FR-019）。
@@ -43,7 +43,7 @@
 
 ```
 constitution -> specify -> clarify -> plan -> tasks -> implement -> converge
-  （001：已收官）        ^ 002 循环当前位置——Step 4 任务分解待复核
+  （001：已收官）        ^ 002 循环当前位置——已实现，Step 5 收敛待产出
 ```
 
 SDD：规格是契约，先写规格再写实现。ATDD：每条 `FR-*` 至少对应一条 `AT-*`，每条 `AT-*` 在实现前必须是**预期失败的可执行测试**。详见 [docs/development-method.md](docs/development-method.md)。

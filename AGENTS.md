@@ -9,9 +9,9 @@
 governance (department routing, approval gates, audit, specification contracts).
 **001 (`core-mcp-server`, v0.1): SDD complete and `Converged` (2026-11-17) —
 implemented and published.** A second loop, `002-audit-persistence` (default-off
-JSONL audit sink, target 0.1.1), is at Step 4: its spec and plan are accepted
-and its task breakdown (T-01..T-08) awaits review; no 002 implementation code
-exists.
+JSONL audit sink, target 0.1.1), is implemented: all 20 `AT-*` tests
+(AT-001..AT-020) are green; the Step 5 convergence report and the 0.1.1
+version bump remain.
 
 ## Commands
 

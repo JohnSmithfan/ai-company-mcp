@@ -64,7 +64,8 @@ All notable changes to this project are documented here. Format follows
   `COMPANY_006` AuditSinkUnavailable code (jsonrpc -32005, error-code
   contract extended to six entries). Seven new tests at014..at020 landed
   red-first (machine-verifiable failing commits) and are green; the suite
-  grows from 72 to 88 test cases, `sandbox:scan` output now reports
+  grows from 72 to 88 test cases (both endpoints measured by `npm test`),
+  `sandbox:scan` output now reports
   exempted files. Default-off behavior and the tool response contract are
   unchanged (AT-001..AT-013 green).
 

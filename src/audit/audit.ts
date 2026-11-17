@@ -31,7 +31,8 @@ let sequence = 0;
 
 /**
  * FR-008: AuditRecords are constructed in memory and returned with the
- * response only. There is no persistence and no host-side log sinking.
+ * response. Persistence exists only when an AuditSink is explicitly wired
+ * (spec 002); without one there is no host-side log sinking.
  */
 export function createAuditRecord(
   action: string,

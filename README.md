@@ -4,8 +4,8 @@
 
 [![CI](https://github.com/JohnSmithfan/ai-company-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/JohnSmithfan/ai-company-mcp/actions/workflows/ci.yml)
 
-> **Status: SDD complete — `Converged` (round 2, 2026-11-17), plus a same-day follow-up loop: all 13 `AT-*` tests green (FR-016 handshake compatibility for legacy hosts such as VS Code), community checklist complete.** A second SDD loop, `002-audit-persistence`, started 2026-11-18: the Step 1 spec (default-off JSONL audit persistence sink) is accepted, the Step 3 plan passed review, and the Step 4 task breakdown (T-01..T-08) awaits review. Run `npm install`, `npm test`; see [the convergence report](specs/001-core-mcp-server/convergence-report.md).
-> Read [the spec](specs/001-core-mcp-server/spec.md) before proposing changes; the in-flight [002 loop](specs/002-audit-persistence/spec.md) (audit persistence) is at Step 4: spec and plan accepted, task breakdown awaiting review.
+> **Status: SDD complete — `Converged` (round 2, 2026-11-17), plus a same-day follow-up loop: all 13 `AT-*` tests green (FR-016 handshake compatibility for legacy hosts such as VS Code), community checklist complete.** A second SDD loop, `002-audit-persistence`, started 2026-11-18 and is implemented: the default-off JSONL audit persistence sink is in (spec/plan/tasks accepted and reviewed), all 20 `AT-*` tests are green, and the Step 5 convergence report (CHANGELOG 0.1.1) is pending. Run `npm install`, `npm test`; see [the convergence report](specs/001-core-mcp-server/convergence-report.md).
+> Read [the spec](specs/001-core-mcp-server/spec.md) before proposing changes; the in-flight [002 loop](specs/002-audit-persistence/spec.md) (audit persistence) is implemented (AT-014..AT-020 green); the Step 5 convergence report is pending.
 > [简体中文说明](README.zh.md)
 
 ## What this is
@@ -43,9 +43,9 @@ to a JSONL file sink via environment variables:
 
 | Variable | Value | Meaning |
 | --- | --- | --- |
-| `AICOMPANY_AUDIT_SINK` | (unset) | Disabled - the v0.1 default (FR-017) |
+| `AICOMPANY_AUDIT_SINK` | unset or empty | Disabled - the v0.1 default (FR-017) |
 | | `jsonl` | Enable the JSONL file sink |
-| | anything else | Startup fails fast with `COMPANY_006` (AuditSinkUnavailable) |
+| | anything else (incl. whitespace-only) | Startup fails fast with `COMPANY_006` (AuditSinkUnavailable) |
 | `AICOMPANY_AUDIT_PATH` | path | Required when the sink is `jsonl`; one JSON line per record (append-only) |
 
 Invalid targets (directory, reserved device name, missing parent directory,
@@ -92,7 +92,7 @@ Spec-Kit-compatible SDD phases:
 
 ```
 constitution -> specify -> clarify -> plan -> tasks -> implement -> converge
-  (001: converged)      ^ 002 loop is here — Step 4 tasks awaiting review
+  (001: converged)      ^ 002 loop is here — implemented, Step 5 convergence pending
 ```
 
 Every functional requirement `FR-*` maps to at least one acceptance scenario

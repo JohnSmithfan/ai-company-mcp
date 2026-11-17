@@ -43,23 +43,35 @@ test("AT-017: persisted line carries only the masked digest, never raw PII", () 
     .structuredContent.audit;
 
   const line = readFileSync(target, "utf8");
-  assert.ok(line.trim().length > 0, "the audit record was persisted");
+  const persistedLines = line.split("\n").filter((l) => l !== "");
+  assert.equal(
+    persistedLines.length,
+    1,
+    "exactly one line persisted for one audit record"
+  );
+  const persisted = persistedLines[0];
   assert.match(
-    (JSON.parse(line) as AuditShape)["masked_input_digest"],
+    (JSON.parse(persisted) as AuditShape)["masked_input_digest"],
     /^[0-9a-f]{8}$/
   );
   assert.equal(
-    (JSON.parse(line) as AuditShape)["masked_input_digest"],
+    (JSON.parse(persisted) as AuditShape)["masked_input_digest"],
     audit.masked_input_digest
   );
   // FR-019: the digest is computed over the masked input, so neither the raw
   // PII nor its masked form appears in the persisted line.
-  assert.ok(!line.includes("alice@example.com"), "no raw email on disk");
-  assert.ok(!line.includes("13800138000"), "no raw phone on disk");
-  assert.ok(!line.includes("[MASKED_EMAIL]"), "no masked email token on disk");
-  assert.ok(!line.includes("[MASKED_PHONE]"), "no masked phone token on disk");
+  assert.ok(!persisted.includes("alice@example.com"), "no raw email on disk");
+  assert.ok(!persisted.includes("13800138000"), "no raw phone on disk");
   assert.ok(
-    !line.includes(maskPii(ACTION_WITH_PII)),
+    !persisted.includes("[MASKED_EMAIL]"),
+    "no masked email token on disk"
+  );
+  assert.ok(
+    !persisted.includes("[MASKED_PHONE]"),
+    "no masked phone token on disk"
+  );
+  assert.ok(
+    !persisted.includes(maskPii(ACTION_WITH_PII)),
     "no masked input text on disk"
   );
 });
