@@ -12,7 +12,7 @@ Enforces the mechanical parts of CONSTITUTION.md:
   - issue forms carry the name/description keys GitHub requires
   - every spec under specs/*/spec.md has all mandatory sections
   - every FR-* requirement is covered by the ATDD acceptance contract of its spec
-  - AT-* IDs are unique repo-wide and each scenario row has Given/When/Then
+  - FR-* and AT-* IDs are unique repo-wide; each scenario row has Given/When/Then
   - every AT-* not in RED-PENDING has a matching executable test
     (test/atNNN-*.test.ts); a spec with any scenario past RED-PENDING must
     also carry its plan.md / tasks.md / convergence-report.md
@@ -122,8 +122,11 @@ USER_PATH_RE = re.compile(
     r"(?:[A-Za-z]:[\\/]Us[e]rs[\\/]|/c/Us[e]rs/|/Us[e]rs/|/home/[A-Za-z0-9_.-]+/)"
 )
 FR_RE = re.compile(r"\*\*(FR-\d{3})\*\*")
-AT_RE = re.compile(r"AT-\d{3}")
 SCENARIO_ROW_RE = re.compile(r"^\|\s*(AT-\d{3})\s*\|")
+# Status lives in the contract row's last cell. Matching the cell (anchored at
+# end of line) instead of the whole line keeps mentions of "RED-PENDING" inside
+# Given/When/Then text from flipping a GREEN/RED row into the pending phase.
+STATUS_RE = re.compile(r"\|\s*RED-PENDING\s*\|\s*$")
 
 
 def iter_text_files(root: Path):
@@ -248,6 +251,7 @@ def check(root: Path) -> tuple[list[str], dict[str, int]]:
     stats["scenarios"] = 0
     stats["clarifications"] = 0
     scenario_status: dict[str, str] = {}
+    fr_owner: dict[str, str] = {}
     for spec_path in spec_paths:
         spec_name = spec_path.parent.name
         spec_text = spec_path.read_text(encoding="utf-8")
@@ -258,7 +262,12 @@ def check(root: Path) -> tuple[list[str], dict[str, int]]:
         fr_body = section(spec_text, "### Functional Requirements")
         fr_ids = FR_RE.findall(fr_body)
         contract = section(spec_text, "## ATDD Acceptance Contract")
-        at_ids = AT_RE.findall(contract)
+        scenario_rows = [
+            (SCENARIO_ROW_RE.match(line).group(1), "RED-PENDING" if STATUS_RE.search(line) else "ACTIVE")
+            for line in contract.splitlines()
+            if SCENARIO_ROW_RE.match(line)
+        ]
+        at_ids = [scenario for scenario, _ in scenario_rows]
         stats["requirements"] += len(set(fr_ids))
         stats["scenarios"] += len(set(at_ids))
         stats["clarifications"] += spec_text.count("NEEDS CLARIFICATION")
@@ -269,32 +278,43 @@ def check(root: Path) -> tuple[list[str], dict[str, int]]:
             errors.append(f"spec {spec_name} has no AT-* acceptance scenarios")
         if len(at_ids) != len(set(at_ids)):
             errors.append(f"duplicate AT-* IDs in acceptance contract: {spec_name}")
+        if len(fr_ids) != len(set(fr_ids)):
+            errors.append(f"duplicate FR-* IDs in requirements: {spec_name}")
         for fr_id in sorted(set(fr_ids)):
+            owner = fr_owner.get(fr_id)
+            if owner is not None and owner != spec_name:
+                errors.append(
+                    f"FR id used by multiple spec contracts: {fr_id} ({owner} and {spec_name})"
+                )
+            fr_owner[fr_id] = spec_name
             if fr_id not in contract:
                 errors.append(f"orphan requirement (no AT-* coverage): {spec_name} {fr_id}")
+        for scenario, status in scenario_rows:
+            if scenario in scenario_status:
+                errors.append(f"AT id used by multiple spec contracts: {scenario}")
+            scenario_status[scenario] = status
         for line in contract.splitlines():
             row = SCENARIO_ROW_RE.match(line)
             if not row:
                 continue
-            scenario = row.group(1)
-            if scenario in scenario_status:
-                errors.append(f"AT id used by multiple spec contracts: {scenario}")
-            scenario_status[scenario] = "RED-PENDING" if "RED-PENDING" in line else "ACTIVE"
             for keyword in ("Given", "When", "Then"):
                 if keyword not in line:
                     errors.append(f"scenario row missing {keyword}: {line[:60]}")
 
         # Convergence completeness: once any scenario of a spec leaves
         # RED-PENDING, that spec must carry its full SDD artifact set.
-        if any(
-            SCENARIO_ROW_RE.match(line) and "RED-PENDING" not in line
-            for line in contract.splitlines()
-        ):
+        if any(status != "RED-PENDING" for _, status in scenario_rows):
             for artifact in ("plan.md", "tasks.md", "convergence-report.md"):
                 if not (spec_path.parent / artifact).is_file():
                     errors.append(
                         f"spec {spec_name} is in implementation phase but missing: {artifact}"
                     )
+
+    # A specs/ subdirectory carrying other artifacts but no spec.md means an
+    # SDD step started without its contract in place.
+    for entry in sorted(specs_dir.iterdir()):
+        if entry.is_dir() and not (entry / "spec.md").is_file() and any(entry.glob("*.md")):
+            errors.append(f"spec directory without spec.md: {entry.name}")
 
     # Traceability (development-method.md section 4): every AT-* that has left
     # RED-PENDING must have a matching executable test file named

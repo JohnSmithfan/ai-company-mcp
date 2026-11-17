@@ -5,7 +5,7 @@
 [![CI](https://github.com/JohnSmithfan/ai-company-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/JohnSmithfan/ai-company-mcp/actions/workflows/ci.yml)
 
 > **Status: SDD complete — `Converged` (round 2, 2026-11-17), plus a same-day follow-up loop: all 13 `AT-*` tests green (FR-016 handshake compatibility for legacy hosts such as VS Code), community checklist complete.** A second SDD loop, `002-audit-persistence`, started 2026-11-18: the spec (default-off JSONL audit persistence sink) awaits maintainer review. Run `npm install`, `npm test`; see [the convergence report](specs/001-core-mcp-server/convergence-report.md).
-> Read [the spec](specs/001-core-mcp-server/spec.md) before proposing changes.
+> Read [the spec](specs/001-core-mcp-server/spec.md) before proposing changes; the in-flight [002 loop](specs/002-audit-persistence/spec.md) (audit persistence) is at Step 1, awaiting review.
 > [简体中文说明](README.zh.md)
 
 ## What this is
@@ -71,7 +71,7 @@ Spec-Kit-compatible SDD phases:
 
 ```
 constitution -> specify -> clarify -> plan -> tasks -> implement -> converge
-                                                                    ^ you are here
+  (001: converged)      ^ 002 loop is here — Step 1 spec awaiting review
 ```
 
 Every functional requirement `FR-*` maps to at least one acceptance scenario

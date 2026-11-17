@@ -7,20 +7,27 @@
 
 `ai-company-mcp`: a framework-agnostic MCP server exposing AI virtual-company
 governance (department routing, approval gates, audit, specification contracts).
-**SDD Step 1 — specification only. No implementation code exists yet.**
+**001 (`core-mcp-server`, v0.1): SDD complete and `Converged` (2026-11-17) —
+implemented and published.** A second loop, `002-audit-persistence` (default-off
+JSONL audit sink, target 0.1.1), is in progress at Step 1: its spec awaits
+maintainer review; no 002 implementation code exists.
 
 ## Commands
 
 | Purpose | Command |
 | --- | --- |
 | Repository contract gate | `python -B scripts/check_repo.py --root .` |
-| Spec authority | `specs/001-core-mcp-server/spec.md` |
+| Spec authority | `specs/001-core-mcp-server/spec.md` (v0.1 contract, GREEN), `specs/002-audit-persistence/spec.md` (in-flight, RED-PENDING) |
 | Method / phases | `docs/development-method.md` |
 | Project principles | `CONSTITUTION.md` |
 | Competitor evidence | `docs/research/competitive-analysis.md` |
+| Test suite | `npm install && npm test` (Node 20/22, `node:test`, covers AT-001..AT-013) |
+| Typecheck / sandbox scan | `npm run typecheck` / `npm run build && npm run sandbox:scan` |
+| End-to-end stdio / bench | `npm run build && npm run e2e` / `npm run build && npm run bench` |
 
-No package installation, credentials, or network access is needed at this step.
-Set `PYTHONDONTWRITEBYTECODE=1` so `__pycache__` never enters the tree.
+The gate needs no package installation or credentials. The Node commands do
+(`npm install` first). Set `PYTHONDONTWRITEBYTECODE=1` so `__pycache__` never
+enters the tree.
 
 ## Hard rules
 

@@ -97,12 +97,12 @@ sink 故障不得影响治理主链路：调用期写失败时响应照常返回
 
 编号沿用仓库级唯一命名空间：FR 从 001 已用的 FR-016 之后起（FR-017+），AT 从 AT-013 之后起（AT-014+）；契约门禁的 FR→AT 与 AT→测试映射按仓库级唯一 ID 机械核对。
 
-- **FR-017**: The server shall keep audit persistence disabled by default: while no audit sink is configured, the server shall return audit records in memory only and shall not create, append to, or otherwise modify any host file.（spec 001 FR-008 语义不变；Clarified Decisions Q1）
+- **FR-017**: While no audit sink is configured, the server shall return audit records in memory only and shall not create, append to, or otherwise modify any host file.（spec 001 FR-008 内存语义为默认，保持不变；Clarified Decisions Q1）
 - **FR-018**: When `AICOMPANY_AUDIT_SINK=jsonl` and `AICOMPANY_AUDIT_PATH=<path>` are configured, the server shall append exactly one JSON line per audit record to the target file, and each line shall parse to an object whose fields are exactly the v0.1 `AuditRecord` fields (`trace_id`, `timestamp`, `actor`, `action`, `aigc` with `label` and `watermark`, `masked_input_digest`).（Clarified Decisions Q1）
 - **FR-019**: While persisting an audit record, the server shall write only the masked input digest and shall never write raw host input or unmasked PII to the sink target.（FR-015 掩码前置语义延续）
 - **FR-020**: If a sink write fails at call time (e.g., the target becomes unwritable after startup), the server shall complete the tool response with the in-memory audit record exactly as in the sink-disabled case, keep the protocol stream and process operational, and emit a single-line diagnostic to stderr containing the record's `trace_id`.（sink 为旁路；stderr 不占用 stdio 协议帧）
-- **FR-021**: When the audit sink configuration is invalid at startup (unknown `AICOMPANY_AUDIT_SINK` value, target path is a directory, parent directory does not exist, or the target is not writable), the server shall fail startup with the stable error code `COMPANY_006` (AuditSinkUnavailable) and shall not begin serving requests.（新增错误码注册进 `company://error-codes`）
-- **FR-022**: The server shall restrict filesystem-write capability to the single audit sink implementation: while this spec amends the sandbox contract of FR-006 for that one implementation behind an explicit, reviewable exemption, the server shall keep every other module free of filesystem, network, subprocess, and LLM access, and the static scan shall enforce this with reverse-verified assertions.（Clarified Decisions Q4）
+- **FR-021**: When the audit sink configuration is invalid at startup (unknown `AICOMPANY_AUDIT_SINK` value, target path is a directory, parent directory does not exist, or the target is not writable), the server shall fail startup with the stable error code `COMPANY_006` (AuditSinkUnavailable) — surfaced as a nonzero process exit with the error code on stderr — and shall not begin serving requests.（新增错误码注册进 `company://error-codes`；可观察通道钉死为「非零退出码 + stderr」，不依赖尚未建立的请求/响应通道）
+- **FR-022**: The server shall restrict filesystem-write capability to the single audit sink implementation: while this spec amends the sandbox contract of FR-006 for that one implementation behind an explicit, reviewable exemption, the server shall keep every other module free of filesystem, network, subprocess, and LLM access, and the server shall ship a static scan whose reverse-verified assertions fail when any module outside the exemption accesses those capabilities.（Clarified Decisions Q4；主语统一为 the server，满足 EARS 系统主体约束）
 
 ### Key Entities *(include if feature involves data)*
 
@@ -118,11 +118,11 @@ ATDD 规则沿用 `docs/development-method.md`：下表每条 `AT-*` 在进入 `
 | Scenario | Covers | Given / When / Then | Test layer | Status |
 | --- | --- | --- | --- | --- |
 | AT-014 | FR-017 | Given 未配置 sink 的默认启动 / When 执行治理调用 / Then 响应含内存 AuditRecord、目标位置无任何新文件，001 契约既有行为全部不变 | audit persistence | RED-PENDING |
-| AT-015 | FR-018 | Given `AICOMPANY_AUDIT_SINK=jsonl` 与指向空文件的 `AICOMPANY_AUDIT_PATH` / When 执行一次已批准决策 / Then 目标文件恰新增一行，逐字段等于响应内 AuditRecord | audit persistence | RED-PENDING |
+| AT-015 | FR-018 | Given `AICOMPANY_AUDIT_SINK=jsonl`、指向空文件的 `AICOMPANY_AUDIT_PATH`，且服务以非只读模式运行并持有 elicitation 批准令牌 / When 执行一次已批准的变更型决策 / Then 目标文件恰新增一行，逐字段等于响应内 AuditRecord | audit persistence | RED-PENDING |
 | AT-016 | FR-018 | Given sink 已启用且文件已有既有内容 / When 连续执行多次审计动作 / Then 每次恰追加一行且既有内容不被截断或改写（append-only） | audit persistence | RED-PENDING |
 | AT-017 | FR-019 | Given 含邮箱/手机号样式 PII 的输入 / When 执行并持久化 / Then 落盘行含 `masked_input_digest` 且不含任何原始 PII 子串 | privacy | RED-PENDING |
 | AT-018 | FR-020 | Given sink 启用且调用期目标不可写 / When 执行已批准决策 / Then 响应字段集与 sink 关闭时一致、进程与协议流存活、stderr 出现含该 trace_id 的单行诊断 | fault isolation | RED-PENDING |
-| AT-019 | FR-021 | Given 非法 sink 配置（未知 sink 值 / 目标为目录 / 父目录缺失 / 目标不可写） / When 服务器初始化 sink / Then 启动失败并返回 `COMPANY_006`，不进入服务循环 | error contract | RED-PENDING |
+| AT-019 | FR-021 | Given 非法 sink 配置（未知 sink 值 / 目标为目录 / 父目录缺失 / 目标不可写） / When 服务器初始化 sink / Then 进程以非零退出码结束且 stderr 含 `COMPANY_006`，不进入服务循环 | error contract | RED-PENDING |
 | AT-020 | FR-022 | Given 完整测试套件与静态扫描 / When 运行沙箱静态扫描与运行时拦截 / Then 除审计 sink 唯一实现文件外零 fs/网络/子进程访问，且缺陷注入使扫描 FAIL | sandbox | RED-PENDING |
 
 ## Success Criteria *(mandatory)*
@@ -143,6 +143,7 @@ ATDD 规则沿用 `docs/development-method.md`：下表每条 `AT-*` 在进入 `
 - 审计记录形状不变（六字段）；持久化是旁路，不改变任何工具响应契约。
 - AT 编号沿用仓库级唯一命名空间（AT-014 起），FR 从 FR-017 起——契约门禁的 FR→AT 与 AT→测试映射按仓库级唯一 ID 机械核对，跨 spec 复用编号会造成映射歧义。
 - 版本目标 0.1.1：converge 达成后 CHANGELOG 记 0.1.1，不发 GitHub Release、不 npm publish（Clarified Decisions Q3）。
+- 宪法 §4 与本特性的关系显式调和：CONSTITUTION §4 的「零文件系统写入、副作用须经 elicitation 批准」以 "v0.1" 为版本限定语，本特性面向 0.1.1；审计落盘由**维护者通过配置显式授权**（环境变量声明 sink 目标即运营者意图），不属于工具调用期的隐式副作用，故无需逐调用 elicitation。该调和记入 Clarified Decisions Q4；若维护者认为需要正式的宪法修订记录，于批次 2 评审时补录（宪法修订须由维护者执行，AI 不得代签）。
 - 标识符恒为英文；新增源文件遵循仓库现行风格与 GPL-3.0-or-later 项目许可。
 
 ## Clarified Decisions（2026-11-18，维护者逐项拍板）

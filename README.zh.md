@@ -30,7 +30,7 @@
 
 ```
 constitution -> specify -> clarify -> plan -> tasks -> implement -> converge
-                                                                    ^ 当前在第 6 步（SDD 已收官）
+  （001：已收官）        ^ 002 循环当前位置——Step 1 规格待评审
 ```
 
 SDD：规格是契约，先写规格再写实现。ATDD：每条 `FR-*` 至少对应一条 `AT-*`，每条 `AT-*` 在实现前必须是**预期失败的可执行测试**。详见 [docs/development-method.md](docs/development-method.md)。
