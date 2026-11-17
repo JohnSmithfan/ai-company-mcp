@@ -50,6 +50,23 @@ All notable changes to this project are documented here. Format follows
   file to the package.json test list), the at019 spawn-with-skip policy for
   the process-level exit-channel assertion, and the AT→FR→plan traceability
   matrix. Awaiting review; no implementation code exists.
+- Implemented the audit persistence sink (spec 002, T-02..T-06): an optional
+  `AuditSink` on `ServerConfig` with a single-line bypass dispatch at the
+  audit call site (absent field = disabled, v0.1 semantics unchanged);
+  `src/audit/sink-jsonl.ts` as the only fs-write implementation in the repo
+  (one LF-terminated JSON line per record, append-only, masked digest only)
+  behind an explicit scan-exemption set with drift reporting; `append` never
+  throws - call-time write failures degrade to a single stderr diagnostic
+  line carrying the `trace_id`; `src/audit/sink-config.ts` assembles the
+  sink from `AICOMPANY_AUDIT_SINK` / `AICOMPANY_AUDIT_PATH` and startup
+  validation (unknown sink value, missing path, directory/Device-name/FIFO
+  targets, missing parent, unwritable probe) fails fast with the new
+  `COMPANY_006` AuditSinkUnavailable code (jsonrpc -32005, error-code
+  contract extended to six entries). Seven new tests at014..at020 landed
+  red-first (machine-verifiable failing commits) and are green; the suite
+  grows from 72 to 88 test cases, `sandbox:scan` output now reports
+  exempted files. Default-off behavior and the tool response contract are
+  unchanged (AT-001..AT-013 green).
 
 ### Changed
 

@@ -26,6 +26,19 @@
 
 完整报告见 [docs/research/competitive-analysis.md](docs/research/competitive-analysis.md)，数据为 2026-11-16 的 GitHub REST API 快照（A 级证据）。结论：组织层要么是重型自托管应用，要么是一堆 Markdown 人格文件，中间缺一层轻量、可测试、协议化的治理契约。
 
+## 审计持久化（可选，默认关闭）
+
+默认情况下审计记录仅随响应在内存返回（v0.1 语义）。通过环境变量启用 JSONL 文件 sink：
+
+| 变量 | 取值 | 语义 |
+| --- | --- | --- |
+| `AICOMPANY_AUDIT_SINK` | （未设） | 关闭——v0.1 默认（FR-017） |
+| | `jsonl` | 启用 JSONL 文件 sink |
+| | 其他任何值 | 启动即失败，返回 `COMPANY_006`（AuditSinkUnavailable） |
+| `AICOMPANY_AUDIT_PATH` | 路径 | sink 为 `jsonl` 时必填；每条记录一行 JSON（追加写） |
+
+非法目标（目录、Windows 保留设备名、父目录缺失、不可写路径）同样启动失败并返回 `COMPANY_006`；缺失的父目录不会被隐式创建。调用期写失败自动降级：工具响应不变，stderr 输出一行含 `trace_id` 的诊断（FR-020）。落盘内容永不含原始输入——只有掩码后的输入摘要（FR-019）。
+
 ## 开发规范
 
 ```
@@ -44,7 +57,7 @@ python -B scripts/check_repo.py --root .
 运行与验证（Node 20/22 LTS）：
 
 ```bash
-npm install && npm test        # 72 个测试用例，覆盖 AT-001..AT-013
+npm install && npm test        # 88 个测试用例，覆盖 AT-001..AT-020
 npm run build && npm run bench # SC-001 冷启动基准（真实子进程，p95 < 200ms）
 npm run build && npm run e2e   # 端到端 stdio 验证（真实进程边界）
 ```

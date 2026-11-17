@@ -36,6 +36,25 @@ folder of Markdown personas. Neither ships a lightweight, testable, protocol-lev
 governance contract. SDD + ATDD are first-class here: the spec is the contract,
 and `company_spec_validate` will make that contract callable.
 
+## Optional audit persistence (spec 002, default OFF)
+
+By default audit records are returned in memory only (v0.1 semantics). Opt in
+to a JSONL file sink via environment variables:
+
+| Variable | Value | Meaning |
+| --- | --- | --- |
+| `AICOMPANY_AUDIT_SINK` | (unset) | Disabled - the v0.1 default (FR-017) |
+| | `jsonl` | Enable the JSONL file sink |
+| | anything else | Startup fails fast with `COMPANY_006` (AuditSinkUnavailable) |
+| `AICOMPANY_AUDIT_PATH` | path | Required when the sink is `jsonl`; one JSON line per record (append-only) |
+
+Invalid targets (directory, reserved device name, missing parent directory,
+unwritable path) also fail startup with `COMPANY_006`; missing parent
+directories are never created implicitly. A call-time write failure degrades:
+the tool response is unchanged and one stderr line carrying the `trace_id` is
+emitted (FR-020). Persisted lines never contain raw input - only the masked
+input digest (FR-019).
+
 ## Repository map
 
 | Path | Purpose |
@@ -62,7 +81,7 @@ and `company_spec_validate` will make that contract callable.
 Run and validate (Node 20/22 LTS):
 
 ```bash
-npm install && npm test        # 72 test cases covering AT-001..AT-013
+npm install && npm test        # 88 test cases covering AT-001..AT-020
 npm run build && npm run bench # SC-001 cold-start benchmark (real subprocess, p95 < 200 ms)
 npm run build && npm run e2e   # end-to-end stdio validation over a real process boundary
 ```
