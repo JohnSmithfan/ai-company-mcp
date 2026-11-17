@@ -63,3 +63,9 @@ test("AT-006: static scan finds zero banned imports under src/", () => {
     JSON.stringify(result.violations)
   );
 });
+
+test("AT-006: the FR-022 sandbox amendment exempts exactly one implementation", () => {
+  const srcRoot = fileURLToPath(new URL("../../src/", import.meta.url));
+  const result = scanSrc(srcRoot);
+  assert.deepEqual(result.exempted, ["audit/sink-jsonl.ts"]);
+});

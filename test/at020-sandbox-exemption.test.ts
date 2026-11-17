@@ -15,9 +15,8 @@ const srcRoot = fileURLToPath(new URL("../../src/", import.meta.url));
 
 test("AT-020: static scan reports exactly one exempted implementation file", () => {
   const result = scanSrc(srcRoot);
-  const exempted = (result as { exempted?: string[] }).exempted;
   assert.deepEqual(
-    exempted,
+    result.exempted,
     ["audit/sink-jsonl.ts"],
     "the sandbox amendment (FR-022) must exempt exactly the single JSONL sink implementation"
   );

@@ -8,6 +8,9 @@ for (const violation of result.violations) {
     `banned import at ${violation.file}:${violation.line}: ${violation.text.trim()}`
   );
 }
+for (const file of result.exempted) {
+  console.error(`exempted (FR-022 sandbox amendment): ${file}`);
+}
 console.error(
   `sandbox scan complete: ${result.scanned} files scanned, ${result.violations.length} violations`
 );

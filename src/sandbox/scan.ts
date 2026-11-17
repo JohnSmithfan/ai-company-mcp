@@ -25,6 +25,15 @@ export const BANNED_IMPORT_RE = new RegExp(
   `(?:from\\s*|import\\s*|require\\(\\s*)(["'])(node:)?(?:${MODULES})\\1`
 );
 
+/**
+ * FR-022 sandbox amendment (spec 002): exactly one implementation may touch
+ * the filesystem for writes - the JSONL audit sink. Paths are repo-relative
+ * under src/. The list must stay a single entry; AT-020 asserts it.
+ */
+export const EXEMPT_FILES: ReadonlySet<string> = new Set([
+  "audit/sink-jsonl.ts"
+]);
+
 export interface ScanViolation {
   file: string;
   line: number;
@@ -34,10 +43,13 @@ export interface ScanViolation {
 export interface ScanResult {
   scanned: number;
   violations: ScanViolation[];
+  /** Exempted files (repo-relative under src/), reported for drift detection. */
+  exempted: string[];
 }
 
 export function scanSrc(rootDir: string): ScanResult {
   const violations: ScanViolation[] = [];
+  const exempted: string[] = [];
   let scanned = 0;
   const walk = (dir: string): void => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -49,8 +61,12 @@ export function scanSrc(rootDir: string): ScanResult {
       if (!entry.name.endsWith(".ts")) {
         continue;
       }
-      const rel = relative(rootDir, full);
-      if (rel.split(sep)[0] === "sandbox") {
+      const rel = relative(rootDir, full).split(sep).join("/");
+      if (rel.split("/")[0] === "sandbox") {
+        continue;
+      }
+      if (EXEMPT_FILES.has(rel)) {
+        exempted.push(rel);
         continue;
       }
       scanned += 1;
@@ -64,5 +80,5 @@ export function scanSrc(rootDir: string): ScanResult {
     }
   };
   walk(rootDir);
-  return { scanned, violations };
+  return { scanned, violations, exempted };
 }
