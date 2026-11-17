@@ -4,19 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { handleRequest } from "../src/core/handlers.js";
+import { createJsonlFileSink } from "../src/audit/sink-jsonl.js";
 import { maskPii } from "../src/pii/mask.js";
 import { makeTestConfig, META, rpc } from "./helpers.js";
-
-// Red-first via computed-specifier dynamic import: the sink module does not
-// exist yet, so the failure stays local to this file.
-const sinkModuleUrl = new URL(
-  "../src/audit/sink-jsonl.js",
-  import.meta.url
-).href;
-
-interface JsonlSink {
-  append: (record: unknown) => void;
-}
 
 interface AuditShape {
   masked_input_digest: string;
@@ -25,10 +15,7 @@ interface AuditShape {
 const ACTION_WITH_PII =
   "deploy the pricing page, emergency contact alice@example.com or 13800138000";
 
-test("AT-017: persisted line carries only the masked digest, never raw PII", async () => {
-  const { createJsonlFileSink } = (await import(sinkModuleUrl)) as {
-    createJsonlFileSink: (path: string) => JsonlSink;
-  };
+test("AT-017: persisted line carries only the masked digest, never raw PII", () => {
   const dir = mkdtempSync(join(tmpdir(), "at017-"));
   const target = join(dir, "audit.jsonl");
   writeFileSync(target, "", "utf8");

@@ -4,18 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { handleRequest } from "../src/core/handlers.js";
+import { createJsonlFileSink } from "../src/audit/sink-jsonl.js";
 import { makeTestConfig, META, rpc } from "./helpers.js";
-
-// Red-first: the JSONL sink module does not exist yet. A computed specifier
-// keeps the failure local to this file instead of breaking the whole build.
-const sinkModuleUrl = new URL(
-  "../src/audit/sink-jsonl.js",
-  import.meta.url
-).href;
-
-interface JsonlSink {
-  append: (record: unknown) => void;
-}
 
 interface AuditShape {
   trace_id: string;
@@ -51,10 +41,7 @@ function executeApproved(
     .structuredContent.audit;
 }
 
-test("AT-015: one approved execution appends exactly one JSONL line equal to the response audit record", async () => {
-  const { createJsonlFileSink } = (await import(sinkModuleUrl)) as {
-    createJsonlFileSink: (path: string) => JsonlSink;
-  };
+test("AT-015: one approved execution appends exactly one JSONL line equal to the response audit record", () => {
   const dir = mkdtempSync(join(tmpdir(), "at015-"));
   const target = join(dir, "audit.jsonl");
   writeFileSync(target, "", "utf8");

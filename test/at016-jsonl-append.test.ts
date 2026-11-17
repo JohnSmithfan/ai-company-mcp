@@ -4,18 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { handleRequest } from "../src/core/handlers.js";
+import { createJsonlFileSink } from "../src/audit/sink-jsonl.js";
 import { makeTestConfig, META, rpc } from "./helpers.js";
-
-// Red-first via computed-specifier dynamic import: the sink module does not
-// exist yet, so the failure stays local to this file.
-const sinkModuleUrl = new URL(
-  "../src/audit/sink-jsonl.js",
-  import.meta.url
-).href;
-
-interface JsonlSink {
-  append: (record: unknown) => void;
-}
 
 interface AuditShape {
   trace_id: string;
@@ -46,10 +36,7 @@ function executeApproved(
     .structuredContent.audit;
 }
 
-test("AT-016: repeated audits append one line each and never rewrite existing content", async () => {
-  const { createJsonlFileSink } = (await import(sinkModuleUrl)) as {
-    createJsonlFileSink: (path: string) => JsonlSink;
-  };
+test("AT-016: repeated audits append one line each and never rewrite existing content", () => {
   const dir = mkdtempSync(join(tmpdir(), "at016-"));
   const target = join(dir, "audit.jsonl");
   const seed = "pre-existing content kept verbatim\n";
