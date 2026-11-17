@@ -30,6 +30,18 @@ All notable changes to this project are documented here. Format follows
   flipping a status to GREEN without tests/artifacts fails on both phase
   checks, and an injected unknown-AT test file fails as before. Local gate
   PASS: specs=2, requirements=22, scenarios=20, at_tests=13.
+- SDD loop `002-audit-persistence`, Step 3 deliverable (2026-11-18): `specs/
+  002-audit-persistence/plan.md` — AuditSink dependency injection into
+  `ServerConfig` (absent field = disabled, FR-017), a single-file JSONL
+  implementation as the only fs-write point behind an explicit scan-exemption
+  set (FR-022), sync append with a never-throwing `append` (bypass guarantee,
+  FR-020) and a fail-fast `create` with five startup validation checks
+  (FR-021), env-based config surface (`AICOMPANY_AUDIT_SINK` /
+  `AICOMPANY_AUDIT_PATH`), error code `COMPANY_006` AuditSinkUnavailable
+  (jsonrpc -32005), a per-process test strategy coexisting with the AT-006
+  suite-level zero-write contract, and a six-item risk register. Decisions
+  P-6..P-12 continue the 001 plan's decision sequence. Awaiting architecture
+  review; no implementation code exists.
 
 ### Changed
 
