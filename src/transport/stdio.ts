@@ -7,6 +7,7 @@ import {
 import { createSession, type SessionState } from "../core/session.js";
 import { DEFAULT_PROFILE, parseProfile } from "../registry/registry.js";
 import { ApprovalRegistry } from "../approval/approval.js";
+import { createAuditSinkFromEnv } from "../audit/sink-config.js";
 
 /**
  * stdio framing (FR-010): one JSON-RPC message per line. Returns the
@@ -48,9 +49,10 @@ export function createDefaultConfig(): ServerConfig {
     readOnly,
     approvals: new ApprovalRegistry(),
     elicitationSupported: true,
-    // FR-017: no audit sink is wired by default; the config assembly in
-    // src/audit/sink-config.ts fills this field when the environment opts in.
-    auditSink: undefined
+    // FR-017: absent env vars keep this undefined (disabled). An invalid
+    // audit sink configuration throws COMPANY_006 from here, failing startup
+    // before the serve loop begins (FR-021).
+    auditSink: createAuditSinkFromEnv()
   };
 }
 

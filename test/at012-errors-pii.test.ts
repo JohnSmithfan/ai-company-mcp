@@ -9,7 +9,7 @@ import { makeTestConfig, META, rpc } from "./helpers.js";
 installSandbox();
 const config = makeTestConfig();
 
-test("AT-012: company://error-codes exposes exactly the five documented codes", () => {
+test("AT-012: company://error-codes exposes exactly the six documented codes", () => {
   const response = handleRequest(
     rpc(1, "resources/read", { _meta: META, uri: "company://error-codes" }),
     config
@@ -26,7 +26,8 @@ test("AT-012: company://error-codes exposes exactly the five documented codes", 
     "COMPANY_002",
     "COMPANY_003",
     "COMPANY_004",
-    "COMPANY_005"
+    "COMPANY_005",
+    "COMPANY_006"
   ]);
   for (const entry of payload.codes) {
     assert.ok(entry.name.length > 0);

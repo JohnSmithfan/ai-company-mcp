@@ -50,14 +50,8 @@ test("AT-019: COMPANY_006 is registered in the error-code contract", () => {
     "COMPANY_006" in ERROR_CODES,
     "ERROR_CODES must include COMPANY_006"
   );
-  const entry = (
-    ERROR_CODES as unknown as Record<
-      string,
-      { name: string; jsonrpc: number; code: string }
-    >
-  )["COMPANY_006"];
-  assert.equal(entry.name, "AuditSinkUnavailable");
-  assert.equal(entry.jsonrpc, -32005);
+  assert.equal(ERROR_CODES["COMPANY_006"].name, "AuditSinkUnavailable");
+  assert.equal(ERROR_CODES["COMPANY_006"].jsonrpc, -32005);
   const response = handleRequest(
     rpc(1, "resources/read", { _meta: META, uri: "company://error-codes" }),
     makeTestConfig()

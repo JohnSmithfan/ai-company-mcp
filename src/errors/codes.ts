@@ -40,6 +40,13 @@ export const ERROR_CODES = {
     description:
       "The department registry is missing, unparsable, or its profile configuration is invalid.",
     jsonrpc: -32004
+  },
+  COMPANY_006: {
+    code: "COMPANY_006",
+    name: "AuditSinkUnavailable",
+    description:
+      "The audit sink configuration is invalid or its target is unavailable; startup fails fast before serving.",
+    jsonrpc: -32005
   }
 } as const satisfies Record<string, ErrorCodeEntry>;
 
