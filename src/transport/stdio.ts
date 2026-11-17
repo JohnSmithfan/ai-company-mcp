@@ -47,7 +47,10 @@ export function createDefaultConfig(): ServerConfig {
     profile,
     readOnly,
     approvals: new ApprovalRegistry(),
-    elicitationSupported: true
+    elicitationSupported: true,
+    // FR-017: no audit sink is wired by default; the config assembly in
+    // src/audit/sink-config.ts fills this field when the environment opts in.
+    auditSink: undefined
   };
 }
 

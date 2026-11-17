@@ -7,6 +7,16 @@ export interface AuditRecord {
   masked_input_digest: string;
 }
 
+/**
+ * Optional audit persistence sink (FR-017..FR-020). Absent from ServerConfig
+ * means disabled: records are returned in memory only. Implementations must
+ * never throw from append - persistence is a bypass and a write failure
+ * degrades to a stderr diagnostic instead of affecting the tool response.
+ */
+export interface AuditSink {
+  append(record: AuditRecord): void;
+}
+
 /** Deterministic 32-bit FNV-1a hash, rendered as 8 hex characters. */
 export function fnv1aHex(input: string): string {
   let hash = 0x811c9dc5;

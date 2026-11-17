@@ -1,5 +1,6 @@
 import { CompanyError, ERROR_CODES } from "../errors/codes.js";
 import type { JsonRpcResponseShape } from "../errors/codes.js";
+import type { AuditSink } from "../audit/audit.js";
 import {
   negotiateProtocolVersion,
   PRIMARY_PROTOCOL_VERSION,
@@ -36,6 +37,12 @@ export interface ServerConfig {
   readOnly: boolean;
   approvals: ApprovalRegistry;
   elicitationSupported: boolean;
+  /**
+   * Optional audit persistence sink (FR-017): absent means disabled, in
+   * which case audit records are returned in memory only. append() never
+   * throws, so dispatching here cannot alter the response contract (FR-020).
+   */
+  auditSink?: AuditSink;
 }
 
 export const MUTATING_TOOLS = ["company_execute_decision"] as const;
@@ -207,6 +214,7 @@ function callTool(
       typeof args["action"] === "string" ? args["action"] : ""
     );
     const audit = createAuditRecord("company_execute_decision", "host", masked);
+    config.auditSink?.append(audit);
     return toolResult({ executed: true, audit });
   }
   throw new CompanyError("COMPANY_001", `unknown tool: ${String(name)}`);
