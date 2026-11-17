@@ -4,8 +4,8 @@
 
 [![CI](https://github.com/JohnSmithfan/ai-company-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/JohnSmithfan/ai-company-mcp/actions/workflows/ci.yml)
 
-> **当前状态：SDD 全流程完成 — `Converged`（第 2 轮，2026-11-17），同日完成增补循环：13 条 `AT-*` 测试全绿（FR-016 握手兼容，兼容 VS Code 等历史代宿主），社区规范清单达成。** 第二个 SDD 循环 `002-audit-persistence` 已于 2026-11-18 启动：Step 1 规格说明书（默认关闭的 JSONL 审计持久化 sink）已确认，Step 3 实施计划待架构评审。运行 `npm install`、`npm test`；详见[收敛报告](specs/001-core-mcp-server/convergence-report.md)。
-> 修改前请先读 [spec.md](specs/001-core-mcp-server/spec.md)；进行中的 002 循环规格见 [specs/002-audit-persistence/spec.md](specs/002-audit-persistence/spec.md)。
+> **当前状态：SDD 全流程完成 — `Converged`（第 2 轮，2026-11-17），同日完成增补循环：13 条 `AT-*` 测试全绿（FR-016 握手兼容，兼容 VS Code 等历史代宿主），社区规范清单达成。** 第二个 SDD 循环 `002-audit-persistence` 已于 2026-11-18 启动：Step 1 规格说明书（默认关闭的 JSONL 审计持久化 sink）已确认，Step 3 实施计划已过评审，Step 4 任务分解（T-01..T-08）待复核。运行 `npm install`、`npm test`；详见[收敛报告](specs/001-core-mcp-server/convergence-report.md)。
+> 修改前请先读 [spec.md](specs/001-core-mcp-server/spec.md)；进行中的 002 循环产物：[spec](specs/002-audit-persistence/spec.md) / [plan](specs/002-audit-persistence/plan.md) / [tasks](specs/002-audit-persistence/tasks.md)。
 > [English README](README.md)
 
 ## 这个项目是什么
@@ -30,7 +30,7 @@
 
 ```
 constitution -> specify -> clarify -> plan -> tasks -> implement -> converge
-  （001：已收官）        ^ 002 循环当前位置——Step 3 计划待架构评审
+  （001：已收官）        ^ 002 循环当前位置——Step 4 任务分解待复核
 ```
 
 SDD：规格是契约，先写规格再写实现。ATDD：每条 `FR-*` 至少对应一条 `AT-*`，每条 `AT-*` 在实现前必须是**预期失败的可执行测试**。详见 [docs/development-method.md](docs/development-method.md)。

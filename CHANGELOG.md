@@ -42,6 +42,14 @@ All notable changes to this project are documented here. Format follows
   suite-level zero-write contract, and a six-item risk register. Decisions
   P-6..P-12 continue the 001 plan's decision sequence. Awaiting architecture
   review; no implementation code exists.
+- SDD loop `002-audit-persistence`, Step 4 deliverable (2026-11-18): `specs/
+  002-audit-persistence/tasks.md` — eight tasks (T-01..T-08) covering
+  AT-014..AT-020 exactly once (T-03 carries AT-015/016/017 with per-AT
+  red-first commits), a baseline-freeze step anchoring the SC-002 zero-
+  regression comparison, the CI wiring rule (each red commit adds its test
+  file to the package.json test list), the at019 spawn-with-skip policy for
+  the process-level exit-channel assertion, and the AT→FR→plan traceability
+  matrix. Awaiting review; no implementation code exists.
 
 ### Changed
 
