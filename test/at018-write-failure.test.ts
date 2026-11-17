@@ -4,18 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { handleRequest } from "../src/core/handlers.js";
+import { createJsonlFileSink } from "../src/audit/sink-jsonl.js";
 import { makeTestConfig, META, rpc } from "./helpers.js";
-
-// Red-first via computed-specifier dynamic import: the sink module does not
-// exist yet, so the failure stays local to this file.
-const sinkModuleUrl = new URL(
-  "../src/audit/sink-jsonl.js",
-  import.meta.url
-).href;
-
-interface JsonlSink {
-  append: (record: unknown) => void;
-}
 
 interface AuditShape {
   trace_id: string;
@@ -74,10 +64,7 @@ function executeApproved(
     .structuredContent;
 }
 
-test("AT-018: write failure at call time degrades without changing the response and emits one trace_id diagnostic", async () => {
-  const { createJsonlFileSink } = (await import(sinkModuleUrl)) as {
-    createJsonlFileSink: (path: string) => JsonlSink;
-  };
+test("AT-018: write failure at call time degrades without changing the response and emits one trace_id diagnostic", () => {
   const dir = mkdtempSync(join(tmpdir(), "at018-"));
   const target = join(dir, "audit.jsonl");
   writeFileSync(target, "", "utf8");
