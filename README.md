@@ -5,7 +5,7 @@
 [![CI](https://github.com/JohnSmithfan/ai-company-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/JohnSmithfan/ai-company-mcp/actions/workflows/ci.yml)
 
 > **Status: SDD complete — `Converged` (round 2, 2026-11-17), plus a same-day follow-up loop: all 13 `AT-*` tests green (FR-016 handshake compatibility for legacy hosts such as VS Code), community checklist complete.** A second SDD loop, `002-audit-persistence`, started 2026-11-18: the Step 1 spec (default-off JSONL audit persistence sink) is accepted, the Step 3 plan passed review, and the Step 4 task breakdown (T-01..T-08) awaits review. Run `npm install`, `npm test`; see [the convergence report](specs/001-core-mcp-server/convergence-report.md).
-> Read [the spec](specs/001-core-mcp-server/spec.md) before proposing changes; the in-flight [002 loop](specs/002-audit-persistence/spec.md) (audit persistence) is at Step 1, awaiting review.
+> Read [the spec](specs/001-core-mcp-server/spec.md) before proposing changes; the in-flight [002 loop](specs/002-audit-persistence/spec.md) (audit persistence) is at Step 4: spec and plan accepted, task breakdown awaiting review.
 > [简体中文说明](README.zh.md)
 
 ## What this is
@@ -47,8 +47,8 @@ and `company_spec_validate` will make that contract callable.
 | `specs/001-core-mcp-server/plan.md` | **SDD Step 3 deliverable** — implementation plan (architecture, decisions, risks) |
 | `specs/001-core-mcp-server/tasks.md` | **SDD Step 4 deliverable** — task breakdown, each task naming its `AT-*` |
 | `specs/001-core-mcp-server/convergence-report.md` | **SDD Step 6 deliverable** — convergence report (traceability, SC evidence, pending items) |
-| `specs/002-audit-persistence/spec.md` | **002 SDD loop, Step 1 deliverable** — audit persistence sink spec (default-off JSONL sink, FR-017..FR-022 / AT-014..AT-020), awaiting maintainer review |
-| `specs/002-audit-persistence/plan.md` | **002 SDD loop, Step 3 deliverable** — implementation plan (AuditSink injection, controlled sandbox amendment, config surface, risks), awaiting architecture review |
+| `specs/002-audit-persistence/spec.md` | **002 SDD loop, Step 1 deliverable** — audit persistence sink spec (default-off JSONL sink, FR-017..FR-022 / AT-014..AT-020), accepted 2026-11-18 |
+| `specs/002-audit-persistence/plan.md` | **002 SDD loop, Step 3 deliverable** — implementation plan (AuditSink injection, controlled sandbox amendment, config surface, risks), passed review 2026-11-18 |
 | `specs/002-audit-persistence/tasks.md` | **002 SDD loop, Step 4 deliverable** — task breakdown T-01..T-08 with red-first discipline and AT→FR→plan traceability matrix, awaiting review |
 | `scripts/check_repo.py` | CI contract gate: community files, encoding, FR→AT traceability |
 | `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `SUPPORT.md` | GitHub community health files |

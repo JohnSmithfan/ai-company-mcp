@@ -61,7 +61,7 @@ T-01 基线冻结（72/72 绿 + 门禁 PASS，SC-002 零回归基线证据）
   - `test/at015-jsonl-single.test.ts`——sink + 空临时文件，执行一次已批准决策，断言目标文件恰新增一行、逐字段等于响应内 `AuditRecord`。
   - `test/at016-jsonl-append.test.ts`——文件已有既有内容，连续多次审计动作，断言每次恰追加一行、既有内容不被截断或改写（append-only）。
   - `test/at017-pii-digest.test.ts`——含邮箱/手机号样式 PII 的输入，断言落盘行含 `masked_input_digest` 且不含任何原始 PII 子串（FR-019）。
-- **实现**：`src/audit/sink-jsonl.ts`——`createJsonlFileSink(path)`：启动探测（`openSync(path,"a")` 后立即 `closeSync`，R1）+ `append` 单一守卫覆盖**记录序列化与文件追加**两跳（任一失败吞掉并尽力输出诊断，P-8：永不抛出）。**stderr 诊断发射与 EPIPE 回调容错留待 T-04**（保证 at018 红灯真实成立，MAJOR 修复）。`test/helpers.ts` 决策（plan §7 REVIEW 项）：at015~017 **不复用** `makeTestConfig`，测试内联构造配置（`auditSink` 直连、`readOnly:false` + 审批令牌），helpers 保持不变；若实现期出现重复膨胀再在实现提交内收敛。
+- **实现**：`src/audit/sink-jsonl.ts`——`createJsonlFileSink(path)`：启动探测（`openSync(path,"a")` 后立即 `closeSync`，R1）+ `append` 单一守卫覆盖**记录序列化与文件追加**两跳（任一失败吞掉并尽力降级——诊断发射机制见 T-04，P-8：永不抛出）。**stderr 诊断发射与 EPIPE 回调容错留待 T-04**（保证 at018 红灯真实成立，MAJOR 修复）。`test/helpers.ts` 决策（plan §7 REVIEW 项）：at015~017 **不复用** `makeTestConfig`，测试内联构造配置（`auditSink` 直连、`readOnly:false` + 审批令牌），helpers 保持不变；若实现期出现重复膨胀再在实现提交内收敛。
 - 测试进程不安装沙箱（P-11：`node:test` 按文件分进程）。
 - **依赖**：T-02。**完成标准**：AT-015/016/017 GREEN。**里程碑：US1（P1）完整可独立交付。**
 
